@@ -2,6 +2,7 @@
 
 from collections import UserDict
 from datetime import datetime, timedelta
+import pickle
 import dataclasses
 
 # --- Decorator for error handling ---
@@ -157,6 +158,8 @@ def parse_input(user_input):
 @input_error
 def add_contact(args, book: AddressBook):
     '''Add a new contact to the address book.'''
+    if len(args) < 2:
+        return "Error: Give me name and phone please."
     name, phone, *_ = args
     record = book.find(name)
     message = "Contact updated."
@@ -228,11 +231,29 @@ def birthdays(_args: list, book: AddressBook):
         return "No upcoming birthdays."
     return "\n".join(f"{item['name']}: {item['congratulation_date']}" for item in upcoming)
 
+def save_data(book, filename="addressbook.pkl"):
+    '''
+    Save AddressBook to a binary file.
+    '''
+    with open(filename, "wb") as f:
+        pickle.dump(book, f)
+
+def load_data(filename="addressbook.pkl"):
+    '''
+    Load AddressBook object from a file.
+    If the file is not found, return a new empty AddressBook.
+    '''
+    try:
+        with open(filename, "rb") as f:
+            return pickle.load(f)
+    except FileNotFoundError:
+        return AddressBook()
+
 # --- Main Execution ---
 
 def main():
     '''Main function to run the bot.'''
-    book = AddressBook()
+    book = load_data()
     print("Welcome to the assistant bot!")
 
     while True:
@@ -244,6 +265,7 @@ def main():
             command, args = parse_input(user_input)
 
             if command in ["close", "exit"]:
+                save_data(book)
                 print("Good bye!")
                 break
 
